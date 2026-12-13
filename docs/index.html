@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dotnet version – read, check and diff project versions in .NET repositories</title>
+  <meta name="description" content="dotnet version is a .NET global tool. It reads versions from .csproj, .sln and .slnx files, compares changed projects with a git base ref (check) and suggests versions for dependency changes (diff).">
+  <meta name="theme-color" content="#12151b">
+  <link rel="canonical" href="https://wertzui.github.io/DotnetVersionReader/">
+  <meta property="og:title" content="dotnet version – read, check and diff project versions">
+  <meta property="og:description" content="Reads versions from .csproj, .sln and .slnx files, compares them with a git base ref and suggests versions for dependency changes.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wertzui.github.io/DotnetVersionReader/">
+  <meta property="og:image" content="https://wertzui.github.io/DotnetVersionReader/assets/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="DotnetVersionReader logo" width="30" height="30"><span><b>dotnet</b> version</span></a>
+    <span class="sp"></span>
+    <a class="lnk opt" href="https://www.nuget.org/packages/DotnetVersionReader">NuGet</a>
+    <a class="lnk hl" href="https://github.com/wertzui/DotnetVersionReader">GitHub ↗</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="toc" aria-label="Sections">
+    <p class="hd">Contents</p>
+    <ol>
+      <li><a href="#reads"><i>01</i>inputs</a></li>
+      <li><a href="#install"><i>02</i>install</a></li>
+      <li><a href="#commands"><i>03</i>commands</a></li>
+      <li><a href="#read"><i>04</i>read</a></li>
+      <li><a href="#check"><i>05</i>check</a></li>
+      <li><a href="#diff"><i>06</i>diff</a></li>
+      <li><a href="#formats"><i>07</i>output</a></li>
+      <li><a href="#exit"><i>08</i>exit codes</a></li>
+      <li><a href="#ci"><i>09</i>ci</a></li>
+    </ol>
+    <p class="side-note">Unlicense · <a href="https://github.com/wertzui/DotnetVersionReader">source</a> · <a href="https://github.com/wertzui/DotnetVersionReader/issues">issues</a></p>
+  </aside>
+
+  <main>
+
+<!-- ======================= HERO ======================= -->
+<section class="hero" id="top" style="padding-top:40px;margin-top:0;border-top:0">
+  <div class="manhead"><span>DOTNET-VERSION(1)</span><span>.NET global tool</span><span>DOTNET-VERSION(1)</span></div>
+  <h1><span class="pfx">$</span>dotnet version<span class="cursor" aria-hidden="true"></span></h1>
+  <p class="tagline">Reads, checks and compares project versions.</p>
+  <p class="lead">
+    A .NET global tool for repositories with <code>.csproj</code> projects.
+    <code>read</code> prints the version of each project in a <code>.csproj</code>, <code>.sln</code>, <code>.slnx</code> or folder.
+    <code>check</code> compares the projects changed since a git base ref with their base version and exits with 1 if one was not bumped.
+    <code>diff</code> lists bumped and new projects and suggests a version where only dependencies changed.
+  </p>
+  <div class="install">
+    <span class="prompt">$</span>
+    <code id="install-cmd">dotnet tool install --global DotnetVersionReader</code>
+    <button class="copy" type="button" data-copy="#install-cmd">COPY</button>
+  </div>
+  <p class="install-alt">Requires the <span style="color:var(--text)">.NET 11</span> runtime (<span style="color:var(--text)">net11.0</span>). Usage: <span style="color:var(--text)">dotnet version --help</span></p>
+  <div class="cta">
+    <a class="btn primary" href="#install">Quick start</a>
+    <a class="btn" href="https://github.com/wertzui/DotnetVersionReader/blob/main/README.md">Documentation</a>
+    <a class="btn" href="https://github.com/wertzui/DotnetVersionReader">Source</a>
+  </div>
+  <div class="badges">
+    <a href="https://www.nuget.org/packages/DotnetVersionReader"><img alt="NuGet version" src="https://img.shields.io/nuget/v/DotnetVersionReader?logo=nuget&label=DotnetVersionReader&color=0f6ae0"></a>
+    <a href="https://www.nuget.org/packages/DotnetVersionReader"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/DotnetVersionReader?label=downloads&color=6a2fc4"></a>
+    <a href="https://github.com/wertzui/DotnetVersionReader/actions/workflows/build-test-pack-publish.yml"><img alt="Build, Test, Pack, Publish" src="https://github.com/wertzui/DotnetVersionReader/actions/workflows/build-test-pack-publish.yml/badge.svg"></a>
+    <a href="https://github.com/wertzui/DotnetVersionReader/blob/main/LICENSE"><img alt="License: Unlicense" src="https://img.shields.io/badge/license-Unlicense-3faa3f"></a>
+  </div>
+
+  <div class="win demo reveal" id="demo">
+    <div class="win-bar">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="ttl">~/shop · dotnet-version 2.0.0</span>
+      <div class="tabbar" role="tablist" aria-label="Example runs"></div>
+    </div>
+    <div class="code"><pre tabindex="0" aria-live="off"><code id="demo-out"></code></pre></div>
+
+    <script type="text/plain" data-scene="read">
+$ dotnet version read -i DotnetVersionReader.slnx -o table
+| Name                      | Version | Major | Minor | Patch | Suffix |
+|---------------------------|---------|-------|-------|-------|--------|
+| DotnetVersionReader       | 2.0.0   | 2     | 0     | 0     |        |
+| DotnetVersionReader.Tests | 1.0.0   | 1     | 0     | 0     |        |
+$ dotnet version read -i src/DotnetVersionReader/DotnetVersionReader.csproj -o version
+2.0.0
+    </script>
+    <script type="text/plain" data-scene="check">
+$ git diff --stat main
+ Directory.Packages.props     | 4 ++--
+ Shop.slnx                    | 1 +
+ src/Shop.Cli/Program.cs      | 1 +
+ src/Shop.Cli/Shop.Cli.csproj | 9 +++++++++
+ src/Shop.Core/Pricing.cs     | 2 +-
+ 5 files changed, 14 insertions(+), 3 deletions(-)
+$ dotnet version check -i Shop.slnx -b main -o table
+| Name        | HeadVersion | BaseVersion | Status       |
+|-------------|-------------|-------------|--------------|
+| Shop.Api    | 2.1.0-rc.1  | 2.1.0-rc.1  | BumpRequired |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject   |
+| Shop.Core   | 1.4.0       | 1.4.0       | BumpRequired |
+| Shop.Worker | 3.0.2       | 3.0.2       | BumpRequired |
+# exit code: 1
+    </script>
+    <script type="text/plain" data-scene="diff">
+$ dotnet version diff -i Shop.slnx -b main -o table
+| Name        | HeadVersion | BaseVersion | Status              | SuggestedVersion |
+|-------------|-------------|-------------|---------------------|------------------|
+| Shop.Api    | 2.1.0-rc.1  | 2.1.0-rc.1  | DependenciesChanged | 2.1.1            |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject          |                  |
+| Shop.Worker | 3.0.2       | 3.0.2       | DependenciesChanged | 4.0.0            |
+$ dotnet version diff -i Shop.slnx -b main -o list
+Shop.Api 2.1.1
+Shop.Cli 1.0.0
+Shop.Worker 4.0.0
+    </script>
+    <script type="text/plain" data-scene="diff --bump">
+$ dotnet version diff -i Shop.slnx -b main --bump -o table
+| Name        | HeadVersion | BaseVersion | Status              | SuggestedVersion |
+|-------------|-------------|-------------|---------------------|------------------|
+| Shop.Api    | 2.1.0-rc.1  | 2.1.0-rc.1  | DependenciesChanged | 2.1.1            |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject          |                  |
+| Shop.Worker | 3.0.2       | 3.0.2       | DependenciesChanged | 4.0.0            |
+$ dotnet version check -i Shop.slnx -b main -o table
+| Name        | HeadVersion | BaseVersion | Status       |
+|-------------|-------------|-------------|--------------|
+| Shop.Api    | 2.1.1       | 2.1.0-rc.1  | Ok           |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject   |
+| Shop.Core   | 1.4.0       | 1.4.0       | BumpRequired |
+| Shop.Worker | 4.0.0       | 3.0.2       | Ok           |
+# exit code: 1
+    </script>
+  </div>
+  <p class="demo-note">Output of dotnet-version 2.0.0. <code>Shop.*</code> is a demo solution on branch <code>feature/pricing</code>, compared with <code>main</code>. The <code>read</code> run uses this repository.</p>
+</section>
+
+<!-- ======================= INPUTS ======================= -->
+<section id="reads">
+  <p class="kicker reveal"><b>01</b> · reference</p>
+  <h2 class="reveal"><span class="pfx">#</span>Inputs</h2>
+  <p class="lead reveal">
+    The tool loads each project file as XML and reads the elements listed below.
+    Changed files and base versions come from git.
+  </p>
+  <div class="tscroll reveal">
+    <table>
+      <thead><tr><th>Input</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>&lt;Version&gt;<br>&lt;VersionPrefix&gt;<br>&lt;VersionSuffix&gt;</td><td>The project version, resolved with MSBuild semantics (below). Element names are matched case-insensitively; the first occurrence in the file is used.</td></tr>
+        <tr><td>&lt;PackageReference&gt;</td><td><code>Include</code> or <code>Update</code> gives the package id; the version comes from a <code>Version</code> attribute or child element. Used by <code>diff</code> to classify dependency changes.</td></tr>
+        <tr><td>Directory.Packages.props</td><td>Central Package Management. If a reference has no inline version, <code>&lt;PackageVersion&gt;</code> is looked up in the nearest props file, searching upwards from the project folder. On the base side the file is read at the base ref with <code>git show</code>.</td></tr>
+        <tr><td>&lt;ProjectReference&gt;</td><td>Builds the dependency graph. A change in a project affects all projects that depend on it, directly or transitively.</td></tr>
+        <tr><td>git</td><td>Changed files: committed (<code>base...head</code>), staged, unstaged and untracked, combined. Base versions: <code>git show &lt;ref&gt;:&lt;path&gt;</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Version resolution</h3>
+  <p class="reveal"><code>&lt;Version&gt;</code> is used if present. Otherwise the version is <code>&lt;VersionPrefix&gt;</code> (default <code>1.0.0</code>) followed by <code>-&lt;VersionSuffix&gt;</code> if set. Major, minor, patch and suffix are derived from the result.</p>
+  <div class="tscroll reveal">
+    <table>
+      <thead><tr><th>In the .csproj</th><th>Resolved</th><th>Parts</th></tr></thead>
+      <tbody>
+        <tr><td>&lt;Version&gt;2.1.0-rc.1&lt;/Version&gt;</td><td><code>2.1.0-rc.1</code></td><td>2 · 1 · 0 · suffix <code>rc.1</code></td></tr>
+        <tr><td>&lt;VersionPrefix&gt;1.4.0&lt;/VersionPrefix&gt;<br>&lt;VersionSuffix&gt;beta.2&lt;/VersionSuffix&gt;</td><td><code>1.4.0-beta.2</code></td><td>1 · 4 · 0 · suffix <code>beta.2</code></td></tr>
+        <tr><td>&lt;VersionPrefix&gt;3.0.2&lt;/VersionPrefix&gt;</td><td><code>3.0.2</code></td><td>3 · 0 · 2 · no suffix</td></tr>
+        <tr><td>(nothing set)</td><td><code>1.0.0</code></td><td>1 · 0 · 0 · no suffix</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= INSTALL ======================= -->
+<section id="install">
+  <p class="kicker reveal"><b>02</b> · installation</p>
+  <h2 class="reveal"><span class="pfx">#</span>Installation</h2>
+  <p class="lead reveal">The tool is published on NuGet as <code>DotnetVersionReader</code>. The tool command is <code>dotnet-version</code>; <code>dotnet version</code> runs the same program.</p>
+  <div class="split">
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">nuget.org</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+      <div class="code" data-lang="sh">
+        <script type="text/plain">
+$ dotnet tool install --global DotnetVersionReader
+
+# both commands run the same program
+$ dotnet version --version
+$ dotnet-version --version
+        </script>
+      </div>
+    </div>
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">from a local build</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+      <div class="code" data-lang="sh">
+        <script type="text/plain">
+$ dotnet pack src/DotnetVersionReader -c Release
+$ dotnet tool install --global DotnetVersionReader --version <version> --add-source ./src/DotnetVersionReader/bin/Release
+        </script>
+      </div>
+    </div>
+  </div>
+  <p class="mt reveal dim">Requirements: .NET 11 runtime (the project targets <code>net11.0</code>). <code>check</code> and <code>diff</code> also need <code>git</code> on the <code>PATH</code> and run inside a git repository.</p>
+</section>
+
+<!-- ======================= COMMANDS ======================= -->
+<section id="commands">
+  <p class="kicker reveal"><b>03</b> · reference</p>
+  <h2 class="reveal"><span class="pfx">#</span>Command reference</h2>
+  <p class="lead reveal">Without a subcommand, <code>dotnet version</code> runs <code>read</code>. All commands accept <code>--input</code>, <code>--output</code> and <code>--filter</code>.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version --help</span><button class="copy" type="button" data-copy-code>COPY</button></div>
+    <div class="code" data-lang="help">
+      <script type="text/plain">
+Description:
+  Reads and checks version information from .csproj, .sln and .slnx files.
+
+Usage:
+  dotnet-version [command] [options]
+
+Options:
+  -i, --input <input>                     Path to a .csproj, .sln, .slnx file or a folder. Defaults to the current directory.
+  -o, --output <Json|List|Table|Version>  Output format: json (default), table, or version (single project only). [default: Json]
+  -f, --filter <filter>                   Filter in the form 'XmlNode=Value' (value may be a regex). Can be specified multiple times.
+  -?, -h, --help                          Show help and usage information
+  --version                               Show version information
+
+Commands:
+  read   Reads and displays version information from .csproj files. This is the default command.
+  check  Checks that every project whose source files have changed (relative to --base) has had its version bumped. Exits with code 1 if any project requires a bump, code 2 on usage errors.
+  diff   Shows projects whose version has changed (or that are new) relative to --base. Does not exit with a non-zero code based on results.
+      </script>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card c1 reveal">
+      <h3><a href="#read">read</a></h3>
+      <p>Prints name, version and version parts for each project.</p>
+      <p class="exit">exit <b>0</b> · <b>2</b> on bad input</p>
+    </div>
+    <div class="card c2 reveal">
+      <h3><a href="#check">check</a></h3>
+      <p>Compares the version of each affected project with its version at the base ref.</p>
+      <p class="exit">exit <b>0</b> ok · <b>1</b> bump required · <b>2</b> usage</p>
+    </div>
+    <div class="card c3 reveal">
+      <h3><a href="#diff">diff</a></h3>
+      <p>Lists bumped, new and dependency-changed projects with suggested versions; can write them.</p>
+      <p class="exit">exit <b>0</b> regardless of results · <b>2</b> usage</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= READ ======================= -->
+<section id="read">
+  <p class="kicker reveal"><b>04</b> · command</p>
+  <h2 class="reveal"><span class="pfx">$</span>dotnet version read</h2>
+  <p class="lead reveal">Prints the resolved version of every project found at <code>--input</code>. Does not require a git repository.</p>
+
+  <div class="split">
+    <div class="reveal">
+      <dl class="opts">
+        <dt>-i, --input <em>&lt;path&gt;</em></dt><dd>A <code>.csproj</code>, <code>.sln</code> or <code>.slnx</code> file, or a folder. Default: current directory.</dd>
+        <dt>-o, --output <em>&lt;fmt&gt;</em></dt><dd><code>json</code> (default), <code>table</code>, <code>list</code> or <code>version</code>.</dd>
+        <dt>-f, --filter <em>&lt;Node=Value&gt;</em></dt><dd>Keeps matching projects only. Repeatable; all filters must match.</dd>
+        <dt>--schema</dt><dd>Prints the JSON schema of <code>--output json</code> and exits.</dd>
+      </dl>
+    </div>
+    <div class="reveal">
+      <h3 style="margin-top:0"><span class="pfx">##</span>How --input is resolved</h3>
+      <ul class="plain">
+        <li><b>.csproj</b>: that project.</li>
+        <li><b>.sln</b>: every <code>Project(...)</code> line whose path ends in <code>.csproj</code>.</li>
+        <li><b>.slnx</b>: every <code>&lt;Project Path="..."&gt;</code> ending in <code>.csproj</code>.</li>
+        <li><b>folder</b> (or nothing): all <code>*.csproj</code> below it, recursively.</li>
+      </ul>
+      <p class="dim" style="font-size:14.5px">Entries whose file does not exist are skipped. Other file types are rejected with exit code 2.</p>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Output formats</h3>
+  <div class="reveal" data-tabs>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="rd-json">json</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rd-table">table</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rd-list">list</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rd-version">version</button>
+    </div>
+    <div class="panels">
+      <div class="panel active" id="rd-json">
+        <div class="win"><div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version</span></div>
+          <div class="code" data-lang="term">
+            <script type="text/plain">
+$ dotnet version
+[
+  {
+    "Name": "Shop.Api",
+    "Version": "2.1.0-rc.1",
+    "Major": 2,
+    "Minor": 1,
+    "Patch": 0,
+    "Suffix": "rc.1"
+  },
+  {
+    "Name": "Shop.Core",
+    "Version": "1.4.0",
+    "Major": 1,
+    "Minor": 4,
+    "Patch": 0,
+    "Suffix": null
+  },
+  {
+    "Name": "Shop.Worker",
+    "Version": "3.0.2",
+    "Major": 3,
+    "Minor": 0,
+    "Patch": 2,
+    "Suffix": null
+  }
+]
+            </script>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="rd-table">
+        <div class="win"><div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version read -i Shop.slnx -o table</span></div>
+          <div class="code" data-lang="term">
+            <script type="text/plain">
+$ dotnet version read -i Shop.slnx -o table
+| Name        | Version    | Major | Minor | Patch | Suffix |
+|-------------|------------|-------|-------|-------|--------|
+| Shop.Core   | 1.4.0      | 1     | 4     | 0     |        |
+| Shop.Api    | 2.1.0-rc.1 | 2     | 1     | 0     | rc.1   |
+| Shop.Worker | 3.0.2      | 3     | 0     | 2     |        |
+
+# GitHub-flavoured Markdown table
+            </script>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="rd-list">
+        <div class="win"><div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version -i Shop.slnx -o list</span></div>
+          <div class="code" data-lang="term">
+            <script type="text/plain">
+$ dotnet version -i Shop.slnx -o list
+Shop.Core 1.4.0
+Shop.Api 2.1.0-rc.1
+Shop.Worker 3.0.2
+
+# one "<name> <version>" line per project
+            </script>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="rd-version">
+        <div class="win"><div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version -o version</span></div>
+          <div class="code" data-lang="term">
+            <script type="text/plain">
+$ dotnet version -i src/Shop.Core/Shop.Core.csproj -o version
+1.4.0
+
+# the bare version; requires exactly one project
+$ dotnet version -o version
+Error: Output format 'version' requires exactly one project, but 3 were found: Shop.Api, Shop.Core, Shop.Worker
+# exit code: 2
+            </script>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Filtering with --filter</h3>
+  <p class="reveal">A filter has the form <code>XmlNode=Value</code>, split at the first <code>=</code>. A project matches if it contains an element with that name (any depth, case-insensitive) whose text matches <code>Value</code> as a case-insensitive regular expression. The expression is not anchored; use <code>^</code> and <code>$</code> to match the whole value. Several <code>-f</code> options must all match. A filter without <code>=</code> or with an invalid regex exits with code 2.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">filters on the Shop solution (branch main)</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+    <div class="code" data-lang="term">
+      <script type="text/plain">
+$ dotnet version -f "GeneratePackageOnBuild=true" -o list
+Shop.Core 1.4.0
+$ dotnet version -f "TargetFramework=^net10\.0$" -f "VersionPrefix=^3" -o list
+Shop.Worker 3.0.2
+      </script>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>JSON schema</h3>
+  <p class="reveal"><code>dotnet version read --schema</code> prints the JSON Schema (draft 2020-12) for the output of <code>read --output json</code>.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version read --schema</span></div>
+    <div class="code h-m" data-lang="json">
+      <script type="text/plain">
+{
+  "schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DotnetVersion output",
+  "description": "Array of project version entries produced by dotnet-version --output json.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "Name",
+      "Version"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "Name": {
+        "type": "string",
+        "description": "The project name (filename without extension)."
+      },
+      "Version": {
+        "type": "string",
+        "description": "The resolved version string."
+      },
+      "Major": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Major version component."
+      },
+      "Minor": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Minor version component."
+      },
+      "Patch": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Patch version component."
+      },
+      "Suffix": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Pre-release suffix (everything after the first '-'), or null."
+      }
+    }
+  }
+}
+      </script>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= CHECK ======================= -->
+<section id="check">
+  <p class="kicker reveal"><b>05</b> · command</p>
+  <h2 class="reveal"><span class="pfx">$</span>dotnet version check</h2>
+  <p class="lead reveal">Determines the projects affected by the changes since <code>--base</code> and exits with 1 if any of them still has its base version.</p>
+
+  <dl class="opts reveal">
+    <dt>-i, --input <em>&lt;path&gt;</em></dt><dd>.csproj, .sln, .slnx or folder. Default: current directory.</dd>
+    <dt>-b, --base <em>&lt;ref&gt;</em></dt><dd>Git ref to compare against. <span class="def">default: origin/main</span></dd>
+    <dt>--head <em>&lt;ref&gt;</em></dt><dd>Git ref for the current state, used for the committed diff. <span class="def">default: HEAD</span></dd>
+    <dt>-o, --output <em>&lt;fmt&gt;</em></dt><dd><code>json</code> (default), <code>table</code>, <code>list</code> or <code>version</code>.</dd>
+    <dt>-f, --filter <em>&lt;Node=Value&gt;</em></dt><dd>Only matching projects are checked. Repeatable.</dd>
+  </dl>
+
+  <div class="split">
+    <div class="reveal" style="display:flex;flex-direction:column">
+      <h3 style="margin-top:0"><span class="pfx">##</span>Processing steps</h3>
+      <ol class="steps">
+        <li><b>Locate</b> the <code>.csproj</code> files from <code>--input</code> and apply filters.</li>
+        <li><b>Find the repository root</b> with <code>git rev-parse --show-toplevel</code>, starting at the first project.</li>
+        <li><b>Collect changed files</b>: <code>diff base...head</code>, <code>diff --cached</code>, <code>diff</code> against base, and untracked files.</li>
+        <li><b>Build the graph</b>. A project owns every file below its folder except the top-level <code>bin/</code> and <code>obj/</code>, plus its nearest <code>Directory.Packages.props</code>.</li>
+        <li><b>Determine affected projects</b>: projects with changed files and all their transitive dependents.</li>
+        <li><b>Compare versions</b>: working-tree version against <code>git show base:path</code>.</li>
+        <li><b>Print the result</b> and exit with <code>1</code> if any status is <code>BumpRequired</code>.</li>
+      </ol>
+    </div>
+    <div class="reveal" style="display:flex;flex-direction:column">
+      <h3 style="margin-top:0"><span class="pfx">##</span>Status values</h3>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ok">Ok</span></td><td>The version differs from the base version.</td></tr>
+            <tr><td><span class="bad">BumpRequired</span></td><td>The project is affected and its version equals the base version. Exit code 1.</td></tr>
+            <tr><td><span class="info">NewProject</span></td><td>The project does not exist at the base ref. No bump required.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dim" style="font-size:14.5px;margin:0">Only affected projects are listed. If none is affected, JSON output is <code>[]</code>.</p>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Example run</h3>
+  <div class="split">
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">~/shop (feature/pricing)</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+      <div class="code" data-lang="term">
+        <script type="text/plain">
+$ git diff --stat main
+ Directory.Packages.props     | 4 ++--
+ Shop.slnx                    | 1 +
+ src/Shop.Cli/Program.cs      | 1 +
+ src/Shop.Cli/Shop.Cli.csproj | 9 +++++++++
+ src/Shop.Core/Pricing.cs     | 2 +-
+ 5 files changed, 14 insertions(+), 3 deletions(-)
+
+$ dotnet version check -i Shop.slnx -b main -o table
+| Name        | HeadVersion | BaseVersion | Status       |
+|-------------|-------------|-------------|--------------|
+| Shop.Api    | 2.1.0-rc.1  | 2.1.0-rc.1  | BumpRequired |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject   |
+| Shop.Core   | 1.4.0       | 1.4.0       | BumpRequired |
+| Shop.Worker | 3.0.2       | 3.0.2       | BumpRequired |
+# exit code: 1
+        </script>
+      </div>
+    </div>
+    <ul class="why reveal">
+      <li class="bad"><strong>Shop.Core</strong><span><code>Pricing.cs</code> changed under its folder; the version is still <code>1.4.0</code>.</span></li>
+      <li class="bad"><strong>Shop.Api</strong><span>References Shop.Core and uses Newtonsoft.Json, whose central version changed.</span></li>
+      <li class="bad"><strong>Shop.Worker</strong><span>No file in its folder changed. <code>Directory.Packages.props</code> changed (Serilog 3.1.1 to 4.0.0) and applies to it.</span></li>
+      <li class="new"><strong>Shop.Cli</strong><span>Does not exist on <code>main</code>.</span></li>
+    </ul>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Version output</h3>
+  <p class="reveal"><code>-o version</code> prints the head version of a single project. If that project requires a bump, an error is printed instead and the exit code is 1.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">single project</span></div>
+    <div class="code" data-lang="term">
+      <script type="text/plain">
+$ dotnet version check -i src/Shop.Core/Shop.Core.csproj -b main -o version
+Error: Project 'Shop.Core' requires a version bump. Current version '1.4.0' is the same as on the base branch.
+# exit code: 1
+      </script>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= DIFF ======================= -->
+<section id="diff">
+  <p class="kicker reveal"><b>06</b> · command</p>
+  <h2 class="reveal"><span class="pfx">$</span>dotnet version diff</h2>
+  <p class="lead reveal">Uses the same git and graph pipeline as <code>check</code>. Lists projects whose version changed, new projects, and projects whose dependencies changed while the version stayed the same, with a suggested version. The exit code does not depend on the result.</p>
+
+  <dl class="opts reveal">
+    <dt>-i, --input <em>&lt;path&gt;</em></dt><dd>.csproj, .sln, .slnx or folder. Default: current directory.</dd>
+    <dt>-b, --base <em>&lt;ref&gt;</em></dt><dd>Git ref to compare against. <span class="def">default: origin/main</span></dd>
+    <dt>--head <em>&lt;ref&gt;</em></dt><dd>Git ref for the current state. <span class="def">default: HEAD</span></dd>
+    <dt>-o, --output <em>&lt;fmt&gt;</em></dt><dd><code>json</code> (default), <code>table</code>, <code>list</code> or <code>version</code>.</dd>
+    <dt>-f, --filter <em>&lt;Node=Value&gt;</em></dt><dd>Only matching projects are considered. Repeatable.</dd>
+    <dt>--bump, --fix</dt><dd>Writes the suggested version into each <code>DependenciesChanged</code> project file. <span class="def">default: false</span></dd>
+  </dl>
+
+  <div class="split">
+    <div class="reveal" style="display:flex;flex-direction:column">
+      <h3 style="margin-top:0"><span class="pfx">##</span>Status values</h3>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ok">Bumped</span></td><td>The version differs from the base version.</td></tr>
+            <tr><td><span class="info">NewProject</span></td><td>The project does not exist at the base ref.</td></tr>
+            <tr><td><span class="warn">DependenciesChanged</span></td><td>The version is unchanged, but a package or project reference changed. A <code>SuggestedVersion</code> is set.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dim" style="font-size:14.5px;margin:0">Projects without a version change and without a dependency change are not listed.</p>
+    </div>
+    <div class="reveal" style="display:flex;flex-direction:column">
+      <h3 style="margin-top:0"><span class="pfx">##</span>Suggested version</h3>
+      <div class="tscroll wf">
+        <table>
+          <thead><tr><th>Dependency change</th><th>Severity</th></tr></thead>
+          <tbody>
+            <tr><td>package or project reference removed</td><td><span class="bad">Major</span></td></tr>
+            <tr><td>package major component changed</td><td><span class="bad">Major</span></td></tr>
+            <tr><td>reference added</td><td><span class="warn">Minor</span></td></tr>
+            <tr><td>package minor component changed</td><td><span class="warn">Minor</span></td></tr>
+            <tr><td>package patch or suffix changed</td><td><span class="ok">Patch</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dim" style="font-size:14.5px;margin:0">The most severe change applies. The suggestion is the base version with that component incremented, lower components reset and the pre-release suffix removed.</p>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Example run</h3>
+  <div class="split">
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">table and list output</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+      <div class="code" data-lang="term">
+        <script type="text/plain">
+$ dotnet version diff -i Shop.slnx -b main -o table
+| Name        | HeadVersion | BaseVersion | Status              | SuggestedVersion |
+|-------------|-------------|-------------|---------------------|------------------|
+| Shop.Api    | 2.1.0-rc.1  | 2.1.0-rc.1  | DependenciesChanged | 2.1.1            |
+| Shop.Cli    | 1.0.0       | (new)       | NewProject          |                  |
+| Shop.Worker | 3.0.2       | 3.0.2       | DependenciesChanged | 4.0.0            |
+
+$ dotnet version diff -i Shop.slnx -b main -o list
+Shop.Api 2.1.1
+Shop.Cli 1.0.0
+Shop.Worker 4.0.0
+
+# list and version output show the suggested version
+        </script>
+      </div>
+    </div>
+    <ul class="why reveal">
+      <li class="warn"><strong>Shop.Api</strong><span><code>Newtonsoft.Json</code> 13.0.1 to 13.0.3 is a <b>Patch</b> change: <code>2.1.0-rc.1</code> becomes <code>2.1.1</code>.</span></li>
+      <li class="warn"><strong>Shop.Worker</strong><span><code>Serilog</code> 3.1.1 to 4.0.0 is a <b>Major</b> change: <code>3.0.2</code> becomes <code>4.0.0</code>.</span></li>
+      <li class="new"><strong>Shop.Cli</strong><span>New project; no suggestion.</span></li>
+    </ul>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>JSON output</h3>
+  <p class="reveal">Each entry contains the dependency changes behind its suggestion: <code>Kind</code> (<code>Package</code> or <code>Project</code>), both versions and the <code>BumpType</code>. <code>FilePath</code> is an absolute path.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">dotnet version diff -i Shop.slnx -b main</span></div>
+    <div class="code h-m" data-lang="term">
+      <script type="text/plain">
+$ dotnet version diff -i Shop.slnx -b main
+[
+  {
+    "Name": "Shop.Api",
+    "FilePath": "C:\\work\\shop\\src\\Shop.Api\\Shop.Api.csproj",
+    "HeadVersion": "2.1.0-rc.1",
+    "BaseVersion": "2.1.0-rc.1",
+    "Status": "DependenciesChanged",
+    "DependencyChanges": [
+      {
+        "Kind": "Package",
+        "Name": "Newtonsoft.Json",
+        "BaseVersion": "13.0.1",
+        "HeadVersion": "13.0.3",
+        "BumpType": "Patch"
+      }
+    ],
+    "SuggestedVersionPrefix": "2.1.1",
+    "SuggestedVersionSuffix": "",
+    "SuggestedVersion": "2.1.1"
+  },
+  {
+    "Name": "Shop.Cli",
+    "FilePath": "C:\\work\\shop\\src\\Shop.Cli\\Shop.Cli.csproj",
+    "HeadVersion": "1.0.0",
+    "BaseVersion": null,
+    "Status": "NewProject",
+    "DependencyChanges": [],
+    "SuggestedVersionPrefix": null,
+    "SuggestedVersionSuffix": null,
+    "SuggestedVersion": null
+  },
+  {
+    "Name": "Shop.Worker",
+    "FilePath": "C:\\work\\shop\\src\\Shop.Worker\\Shop.Worker.csproj",
+    "HeadVersion": "3.0.2",
+    "BaseVersion": "3.0.2",
+    "Status": "DependenciesChanged",
+    "DependencyChanges": [
+      {
+        "Kind": "Package",
+        "Name": "Serilog",
+        "BaseVersion": "3.1.1",
+        "HeadVersion": "4.0.0",
+        "BumpType": "Major"
+      }
+    ],
+    "SuggestedVersionPrefix": "4.0.0",
+    "SuggestedVersionSuffix": "",
+    "SuggestedVersion": "4.0.0"
+  }
+]
+      </script>
+    </div>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Writing versions with --bump</h3>
+  <p class="reveal">With <code>--bump</code> (alias <code>--fix</code>) each <code>DependenciesChanged</code> project file is updated before the result is printed. If the file has a <code>&lt;Version&gt;</code> element, it is updated in place. Otherwise <code>&lt;VersionPrefix&gt;</code> is created or updated and <code>&lt;VersionSuffix&gt;</code> is removed. <code>Bumped</code> and <code>NewProject</code> entries are not modified. Run <code>diff</code> without <code>--bump</code> first to review the suggestions.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">~/shop (feature/pricing)</span><button class="copy" type="button" data-copy-code="cmds">COPY</button></div>
+    <div class="code" data-lang="term">
+      <script type="text/plain">
+$ dotnet version diff -i Shop.slnx -b main --fix -o list
+Shop.Api 2.1.1
+Shop.Cli 1.0.0
+Shop.Worker 4.0.0
+$ git diff -w -U0 -- src
+diff --git a/src/Shop.Api/Shop.Api.csproj b/src/Shop.Api/Shop.Api.csproj
+index c3e4ec5..e44d13a 100644
+--- a/src/Shop.Api/Shop.Api.csproj
++++ b/src/Shop.Api/Shop.Api.csproj
+@@ -4 +4 @@
+-    <Version>2.1.0-rc.1</Version>
++    <Version>2.1.1</Version>
+diff --git a/src/Shop.Worker/Shop.Worker.csproj b/src/Shop.Worker/Shop.Worker.csproj
+index 8bf501e..e0b23b2 100644
+--- a/src/Shop.Worker/Shop.Worker.csproj
++++ b/src/Shop.Worker/Shop.Worker.csproj
+@@ -4 +4 @@
+-    <VersionPrefix>3.0.2</VersionPrefix>
++    <VersionPrefix>4.0.0</VersionPrefix>
+      </script>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= OUTPUT ======================= -->
+<section id="formats">
+  <p class="kicker reveal"><b>07</b> · reference</p>
+  <h2 class="reveal"><span class="pfx">#</span>Output formats</h2>
+  <p class="lead reveal">Results are written to stdout, errors to stderr (usually prefixed with <code>Error:</code>). The same four formats are available on all commands.</p>
+  <div class="tscroll reveal">
+    <table>
+      <thead><tr><th>format</th><th>shape</th><th>empty result</th></tr></thead>
+      <tbody>
+        <tr><td>json</td><td>Indented JSON array with one object per project. Enums are strings (<code>"Status": "BumpRequired"</code>). Default.</td><td><code>[]</code></td></tr>
+        <tr><td>table</td><td>GitHub-flavoured Markdown table. A missing base version is shown as <code>(new)</code>.</td><td>empty line</td></tr>
+        <tr><td>list</td><td>One <code>&lt;name&gt; &lt;version&gt;</code> line per project.</td><td>empty line</td></tr>
+        <tr><td>version</td><td>A bare version string. Requires exactly one project.</td><td>empty line</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 class="reveal"><span class="pfx">##</span>Fields per command</h3>
+  <div class="tscroll reveal">
+    <table>
+      <thead><tr><th>command</th><th>JSON properties</th><th>table columns</th></tr></thead>
+      <tbody>
+        <tr><td>read</td><td><code>Name</code> <code>Version</code> <code>Major</code> <code>Minor</code> <code>Patch</code> <code>Suffix</code></td><td>same six</td></tr>
+        <tr><td>check</td><td><code>Name</code> <code>FilePath</code> <code>HeadVersion</code> <code>BaseVersion</code> <code>Status</code></td><td>Name, HeadVersion, BaseVersion, Status</td></tr>
+        <tr><td>diff</td><td><code>Name</code> <code>FilePath</code> <code>HeadVersion</code> <code>BaseVersion</code> <code>Status</code> <code>DependencyChanges[]</code> <code>SuggestedVersionPrefix</code> <code>SuggestedVersionSuffix</code> <code>SuggestedVersion</code></td><td>Name, HeadVersion, BaseVersion, Status, SuggestedVersion</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="reveal dim"><code>version</code> output is <code>HeadVersion</code> for <code>check</code> and <code>read</code>, and <code>SuggestedVersion</code> (or <code>HeadVersion</code> if none) for <code>diff</code>.</p>
+</section>
+
+<!-- ======================= EXIT CODES ======================= -->
+<section id="exit">
+  <p class="kicker reveal"><b>08</b> · reference</p>
+  <h2 class="reveal"><span class="pfx">#</span>Exit codes</h2>
+  <div class="tscroll reveal">
+    <table>
+      <thead><tr><th>code</th><th>commands</th><th>meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="ok">0</span></td><td>read, check, diff</td><td>The command completed. For <code>check</code>: no project is <code>BumpRequired</code>. For <code>diff</code>: independent of the number of changed projects.</td></tr>
+        <tr><td><span class="bad">1</span></td><td>check</td><td>At least one affected project has the same version as at the base ref.</td></tr>
+        <tr><td><span class="warn">2</span></td><td>read, check, diff</td><td>Usage or input error: path not found, unsupported file type, malformed filter or regular expression, <code>-o version</code> with more than one project (read, diff), not inside a git repository (check, diff).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= CI ======================= -->
+<section id="ci">
+  <p class="kicker reveal"><b>09</b> · examples</p>
+  <h2 class="reveal"><span class="pfx">#</span>CI and scripting</h2>
+  <p class="lead reveal"><code>check</code> exits with 1 if a changed project was not bumped, so a CI step fails without further handling.</p>
+  <div class="win reveal">
+    <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">.github/workflows/versions.yml</span><button class="copy" type="button" data-copy-code>COPY</button></div>
+    <div class="code" data-lang="yaml">
+      <script type="text/plain">
+name: Version bump gate
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history; the base ref must exist locally
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - run: dotnet tool install --global DotnetVersionReader
+
+      - name: Check version bumps
+        run: dotnet version check -i MySolution.slnx -b origin/main -o table
+
+      - name: Suggested bumps in the job summary
+        if: always()
+        run: dotnet version diff -i MySolution.slnx -b origin/main -o table >> "$GITHUB_STEP_SUMMARY"
+      </script>
+    </div>
+  </div>
+
+  <div class="split mt">
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">bash</span><button class="copy" type="button" data-copy-code>COPY</button></div>
+      <div class="code" data-lang="sh">
+        <script type="text/plain">
+# bare version of a single project
+VERSION=$(dotnet version read -i src/MyLib/MyLib.csproj -o version)
+
+# the exit code is the gate, the table is the log output
+dotnet version check -i MySolution.slnx -b origin/main -o table || exit 1
+        </script>
+      </div>
+    </div>
+    <div class="win reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">PowerShell: JSON output</span></div>
+      <div class="code" data-lang="term">
+        <script type="text/plain">
+$ dotnet version diff -i Shop.slnx -b main | ConvertFrom-Json | ? Status -eq DependenciesChanged | % { "$($_.Name) -> $($_.SuggestedVersion)  ($($_.DependencyChanges.Name) $($_.DependencyChanges.BumpType))" }
+Shop.Api -> 2.1.1  (Newtonsoft.Json Patch)
+Shop.Worker -> 4.0.0  (Serilog Major)
+        </script>
+      </div>
+    </div>
+  </div>
+
+  <div class="sib reveal">
+    <span class="glyph" aria-hidden="true">&gt;_</span>
+    <p><a href="https://github.com/wertzui/NodeVersionReader">NodeVersionReader</a> provides the same <code>read</code>, <code>check</code> and <code>diff</code> commands for <code>package.json</code> projects: <code class="wrap">npm install --global node-version-reader</code>, command <code>node-version</code>.</p>
+  </div>
+
+  <h3 class="reveal"><span class="pfx">##</span>Links</h3>
+  <ul class="plain reveal">
+    <li><a href="https://github.com/wertzui/DotnetVersionReader">Source code</a></li>
+    <li><a href="https://github.com/wertzui/DotnetVersionReader/blob/main/README.md">Documentation (README)</a></li>
+    <li><a href="https://www.nuget.org/packages/DotnetVersionReader">NuGet package</a></li>
+    <li><a href="https://github.com/wertzui/DotnetVersionReader/issues">Issue tracker</a></li>
+  </ul>
+</section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="foot">
+    <div class="lg">
+      <img src="assets/logo.svg" alt="" width="34" height="34">
+      <div>dotnet-version · DotnetVersionReader<br><span style="color:var(--faint)">Unlicense</span></div>
+    </div>
+    <div>
+      <a href="https://github.com/wertzui/DotnetVersionReader">GitHub</a>
+      <a href="https://www.nuget.org/packages/DotnetVersionReader">NuGet</a>
+      <a href="https://github.com/wertzui/DotnetVersionReader/issues">Issues</a>
+      <a href="https://github.com/wertzui/DotnetVersionReader/blob/main/README.md">README</a>
+      <a href="https://github.com/wertzui/NodeVersionReader">NodeVersionReader</a>
+    </div>
+    <div class="manfoot"><span>DOTNET-VERSION(1)</span><span>.NET global tool</span><span>DOTNET-VERSION(1)</span></div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

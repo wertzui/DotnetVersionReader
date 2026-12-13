@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="60 95 505 430" role="img" aria-labelledby="t">
+  <title id="t">DotnetVersionReader</title>
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="620"><stop offset="0" stop-color="#2a313c"/><stop offset="1" stop-color="#1a222d"/></linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2="514"><stop offset="0" stop-color="#0180dc"/><stop offset=".5" stop-color="#0052ba"/><stop offset="1" stop-color="#002ba6"/></linearGradient>
+    <linearGradient id="navy" gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2="514"><stop offset="0" stop-color="#013291"/><stop offset=".55" stop-color="#01237b"/><stop offset="1" stop-color="#010368"/></linearGradient>
+    <linearGradient id="magenta" gradientUnits="userSpaceOnUse" x1="0" y1="205" x2="0" y2="514"><stop offset="0" stop-color="#a62eb0"/><stop offset=".13" stop-color="#932aaf"/><stop offset=".35" stop-color="#7224aa"/><stop offset=".51" stop-color="#5d1aa8"/><stop offset=".7" stop-color="#4b149f"/><stop offset=".92" stop-color="#360f9a"/><stop offset="1" stop-color="#320e98"/></linearGradient>
+    <linearGradient id="lime" gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2="360"><stop offset="0" stop-color="#a0d426"/><stop offset=".1" stop-color="#96ce24"/><stop offset=".37" stop-color="#6bbb22"/><stop offset=".65" stop-color="#40a627"/><stop offset=".85" stop-color="#219627"/><stop offset="1" stop-color="#1a9028"/></linearGradient>
+    <clipPath id="v"><path d="M79.8,116.49 Q77,109 85,109 L214,109 Q222,109 225.29,116.29 L315.02,315.24 L400.83,116.35 Q404,109 412,109 L541,109 Q549,109 546.29,116.53 L409.46,496.83 Q404.72,510 390.72,510 L240.86,510 Q226.86,510 221.96,496.89 Z"/></clipPath>
+  </defs>  <g clip-path="url(#v)">
+    <rect x="0" y="90" width="625" height="450" fill="#451da3"/>
+    <polygon points="426.67,100 552.24,100 397.52,530 250,530 315.02,315.24" fill="url(#lime)"/>
+    <polygon points="373.76,202 452.62,376.86 397.52,530 250,530 315.02,315.24" fill="url(#magenta)"/>
+    <polygon points="0,100 217.94,100 411.88,530 0,530" fill="url(#navy)"/>
+    <polygon points="0,100 200.36,100 374.12,530 0,530" fill="url(#blue)"/>
+    <g transform="translate(121 156) rotate(70) scale(1.1)" fill="#fff"><rect x="0" y="-10" width="10" height="10"/><polygon points="24,0 24,-47 34,-47 60,-19 60,-47 70,-47 70,0 60,0 34,-28 34,0"/><polygon points="82,0 82,-47 118,-47 118,-38 92,-38 92,-28 113,-28 113,-19 92,-19 92,-9 118,-9 118,0"/><polygon points="130,-47 174,-47 174,-38 157,-38 157,0 147,0 147,-38 130,-38"/></g>
+  </g></svg>

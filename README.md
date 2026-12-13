@@ -1,9 +1,11 @@
 # DotnetVersionReader
 
-![DotnetVersionReader logo](logo.png)
+![DotnetVersionReader logo](logo/DotnetVersionReader-256.png)
 
 A .NET global tool for reading version information from `.csproj`, `.sln`, and `.slnx` files,
 for enforcing version bumps in pull requests, and for showing which projects had their version changed.
+
+**Project page:** <https://wertzui.github.io/DotnetVersionReader/>
 
 [![Build, Test, Pack, Publish](https://github.com/wertzui/DotnetVersionReader/actions/workflows/build-test-pack-publish.yml/badge.svg)](https://github.com/wertzui/DotnetVersionReader/actions/workflows/build-test-pack-publish.yml)
 [![NuGet](https://img.shields.io/nuget/v/DotnetVersionReader)](https://www.nuget.org/packages/DotnetVersionReader)
